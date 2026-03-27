@@ -12,8 +12,8 @@
 import time
 from M22C import TempController
 
-# 1. 连接到温控器 (假设设备IP为 192.168.1.100)
-tc = TempController(ip="192.168.1.100", port=5000, timeout=2, debug=True)
+# 1. 连接到温控器 (目前IP为 192.168.0.5)
+tc = TempController(ip="192.168.0.5", port=5000, timeout=2, debug=True)
 
 # 2. 获取设备信息
 print("设备信息:", tc.idn())

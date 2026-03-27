@@ -22,7 +22,7 @@ class TempControllerApp:
         frame_conn.pack(fill="x", padx=10, pady=5)
 
         ttk.Label(frame_conn, text="IP 地址:").grid(row=0, column=0, padx=5)
-        self.ip_var = tk.StringVar(value="192.168.1.5")
+        self.ip_var = tk.StringVar(value="192.168.0.5")
         ttk.Entry(frame_conn, textvariable=self.ip_var, width=15).grid(row=0, column=1)
 
         self.btn_connect = ttk.Button(
@@ -172,7 +172,7 @@ class TempControllerApp:
 
                     # 使用after将UI更新抛回主线程
                     self.root.after(
-                        0, lambda t=temp_str, o=out_str: self.update_status_ui(t, o)
+                        0, lambda t=float(temp_str), o=out_str: self.update_status_ui(t, o)
                     )
                 except Exception as e:
                     print("监测出现异常:", e)
@@ -180,8 +180,8 @@ class TempControllerApp:
             time.sleep(1)  # 每秒刷新一次
 
     def update_status_ui(self, temp, output):
-        self.lbl_temp.config(text=f"{temp} K")
-        self.lbl_output.config(text=f"{output} %")
+        self.lbl_temp.config(text=f"{temp:.2f} K")
+        self.lbl_output.config(text=f"{output}")
 
     def on_closing(self):
         self.is_monitoring = False

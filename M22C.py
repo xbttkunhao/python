@@ -211,7 +211,7 @@ class TempController:
 
     def get_output(self, loop):
         """读取输出功率 LOOP:HTRRead?"""
-        return float(self.cmd(f"loop {loop}:htrread?"))
+        return self.cmd(f"loop {loop}:htrread?")
 
     # ========================
     # AUTOTUNE
