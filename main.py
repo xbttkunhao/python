@@ -9,7 +9,7 @@ class TempControllerApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Cryo-con M22C 温控控制面板")
-        self.root.geometry("400x500")
+        self.root.geometry("400x650")
 
         self.tc = None
         self.is_monitoring = False
@@ -52,21 +52,65 @@ class TempControllerApp:
         frame_ctrl = ttk.LabelFrame(self.root, text="参数设置", padding=10)
         frame_ctrl.pack(fill="x", padx=10, pady=5)
 
-        ttk.Label(frame_ctrl, text="目标温度 (K):").grid(row=0, column=0, pady=5)
+        ttk.Label(frame_ctrl, text="控制回路 (Loop):").grid(
+            row=0, column=0, pady=5, sticky="e"
+        )
+        self.loop_var = tk.StringVar(value="1")
+        self.cb_loop = ttk.Combobox(
+            frame_ctrl,
+            textvariable=self.loop_var,
+            values=["1", "2", "3", "4"],
+            width=8,
+            state="readonly",
+        )
+        self.cb_loop.grid(row=0, column=1)
+
+        ttk.Label(frame_ctrl, text="控制模式:").grid(
+            row=2, column=0, pady=5, sticky="e"
+        )
+        self.mode_var = tk.StringVar(value="PID")
+        self.cb_mode = ttk.Combobox(
+            frame_ctrl,
+            textvariable=self.mode_var,
+            values=["OFF", "MAN", "PID", "TABLE", "RAMPT", "RAMPP"],
+            width=8,
+            state="readonly",
+        )
+        self.cb_mode.grid(row=2, column=1)
+        self.cb_mode.bind("<<ComboboxSelected>>", self.on_mode_change)
+
+        ttk.Label(frame_ctrl, text="目标温度 (K):").grid(
+            row=1, column=0, pady=5, sticky="e"
+        )
         self.setpoint_var = tk.StringVar(value="300.0")
         ttk.Entry(frame_ctrl, textvariable=self.setpoint_var, width=10).grid(
-            row=0, column=1
+            row=1, column=1
         )
-        ttk.Button(frame_ctrl, text="设置", command=self.apply_setpoint).grid(
-            row=0, column=2, padx=5
-        )
+
+        self.lbl_p = ttk.Label(frame_ctrl, text="P (比例):")
+        self.lbl_p.grid(row=3, column=0, pady=2, sticky="e")
+        self.p_var = tk.StringVar(value="5.0")
+        self.entry_p = ttk.Entry(frame_ctrl, textvariable=self.p_var, width=10)
+        self.entry_p.grid(row=3, column=1)
+
+        self.lbl_i = ttk.Label(frame_ctrl, text="I (积分):")
+        self.lbl_i.grid(row=4, column=0, pady=2, sticky="e")
+        self.i_var = tk.StringVar(value="10.0")
+        self.entry_i = ttk.Entry(frame_ctrl, textvariable=self.i_var, width=10)
+        self.entry_i.grid(row=4, column=1)
+
+        self.lbl_d = ttk.Label(frame_ctrl, text="D (微分):")
+        self.lbl_d.grid(row=5, column=0, pady=2, sticky="e")
+        self.d_var = tk.StringVar(value="0.0")
+        self.entry_d = ttk.Entry(frame_ctrl, textvariable=self.d_var, width=10)
+        self.entry_d.grid(row=5, column=1)
 
         # 4. 安全保护设置
         frame_safety = ttk.LabelFrame(self.root, text="安全保护限制", padding=10)
         frame_safety.pack(fill="x", padx=10, pady=5)
 
         ttk.Label(frame_safety, text="最高温度报警 (K):").grid(row=0, column=0)
-        self.max_temp_var = tk.StringVar(value="350.0")
+        self.max_temp_var = tk.StringVar(value="320.0")
         ttk.Entry(frame_safety, textvariable=self.max_temp_var, width=10).grid(
             row=0, column=1
         )
@@ -88,12 +132,23 @@ class TempControllerApp:
         )
         self.btn_stop.pack(side="right", expand=True, fill="x", padx=5)
 
+        # 设置管理员邮箱
+        frame_admin = ttk.LabelFrame(self.root, text="管理员设置", padding=10)
+        frame_admin.pack(fill="x", padx=10, pady=5)
+        ttk.Label(frame_admin, text="管理员邮箱:").grid(row=0, column=0)
+        self.admin_email_var = tk.StringVar(value="xbttkunhao@stu.pku.edu.cn")
+        ttk.Entry(
+            frame_admin, textvariable=self.admin_email_var, width=30, state="disabled"
+        ).grid(row=0, column=1)
+
     def toggle_connect(self):
         if self.tc is None:
             # 执行连接
             ip = self.ip_var.get()
             try:
-                self.tc = TempController(ip, debug=False)
+                self.tc = TempController(
+                    ip, debug=False
+                )  # debug模式下会打印所有通信细节，便于调试
                 idn = self.tc.idn()
                 self.btn_connect.config(text="断开连接")
                 self.btn_start.config(state="normal")
@@ -119,24 +174,59 @@ class TempControllerApp:
             self.lbl_temp.config(text="-- K")
             self.lbl_output.config(text="-- %")
 
-    def apply_setpoint(self):
-        if not self.tc:
-            return
-        try:
-            val = float(self.setpoint_var.get())
-            self.tc.set_setpoint(1, val)
-            messagebox.showinfo("成功", f"目标温度已设置为: {val} K")
-        except ValueError:
-            messagebox.showerror("输入错误", "请输入有效的数字！")
+    def on_mode_change(self, event=None):
+        mode = self.mode_var.get()
+        if mode == "PID":
+            self.lbl_p.grid()
+            self.entry_p.grid()
+            self.lbl_i.grid()
+            self.entry_i.grid()
+            self.lbl_d.grid()
+            self.entry_d.grid()
+        else:
+            self.lbl_p.grid_remove()
+            self.entry_p.grid_remove()
+            self.lbl_i.grid_remove()
+            self.entry_i.grid_remove()
+            self.lbl_d.grid_remove()
+            self.entry_d.grid_remove()
 
     def start_control(self):
         if self.tc:
-            # 基础环境配置 (参考main.py原有内容)
+            loop = int(self.loop_var.get())
+            mode = self.mode_var.get()
+
+            try:
+                setpoint_val = float(self.setpoint_var.get())
+            except ValueError:
+                messagebox.showerror("输入错误", "目标温度请输入有效的数字！")
+                return
+
+            p_val, i_val, d_val = 0.0, 0.0, 0.0
+            if mode == "PID":
+                try:
+                    p_val = float(self.p_var.get())
+                    i_val = float(self.i_var.get())
+                    d_val = float(self.d_var.get())
+                except ValueError:
+                    messagebox.showerror("输入错误", "P/I/D参数请输入有效的数字！")
+                    return
+
+            # 基础环境配置
             self.tc.set_unit("A", "K")
-            self.tc.set_source(1, "A")
-            self.tc.set_mode(1, "pid")
+            self.tc.set_source(loop, "A")
+            self.tc.set_mode(loop, mode)
+            self.tc.set_setpoint(loop, setpoint_val)
+
+            # 配置PID参数
+            if mode == "PID":
+                self.tc.set_pid(loop, p=p_val, i=i_val, d=d_val)
+
             self.tc.start()
-            messagebox.showinfo("控温启动", "温控器已启动工作")
+            messagebox.showinfo(
+                "控温启动",
+                f"温控器已在 Loop {loop} 启动，模式：{mode}，目标温度：{setpoint_val}K",
+            )
 
     def stop_control(self):
         if self.tc:
@@ -148,9 +238,12 @@ class TempControllerApp:
         while self.is_monitoring:
             if self.tc:
                 try:
+                    # 获取当前使用的 Loop
+                    loop = int(self.loop_var.get())
+
                     # 获取当前温度与功率信息
                     temp_str = self.tc.get_temp("A")
-                    out_str = self.tc.get_output(1)
+                    out_str = self.tc.get_output(loop)
 
                     # 检查是否超温报警
                     max_temp = float(self.max_temp_var.get())
@@ -172,7 +265,10 @@ class TempControllerApp:
 
                     # 使用after将UI更新抛回主线程
                     self.root.after(
-                        0, lambda t=float(temp_str), o=out_str: self.update_status_ui(t, o)
+                        0,
+                        lambda t=float(temp_str), o=out_str: self.update_status_ui(
+                            t, o
+                        ),
                     )
                 except Exception as e:
                     print("监测出现异常:", e)

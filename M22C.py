@@ -97,6 +97,7 @@ class TempController:
     def start(self):
         """启动所有控制回路 CONTrol"""
         self.cmd("control", recv=False)
+        print("")
 
     def stop(self):
         """停止所有控制回路 STOP"""
@@ -208,6 +209,13 @@ class TempController:
             self.cmd(f"loop {loop}:igain {i}")
         if d is not None:
             self.cmd(f"loop {loop}:dgain {d}")
+
+    def get_pid(self, loop):
+        """读取 PID 参数"""
+        p = self.cmd(f"loop {loop}:pgain?")
+        i = self.cmd(f"loop {loop}:igain?")
+        d = self.cmd(f"loop {loop}:dgain?")
+        return float(p), float(i), float(d)
 
     def get_output(self, loop):
         """读取输出功率 LOOP:HTRRead?"""
